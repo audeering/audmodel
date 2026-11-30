@@ -7,6 +7,12 @@ The format is based on `Keep a Changelog`_,
 and this project adheres to `Semantic Versioning`_.
 
 
+Version 1.5.4 (2026-11-30)
+--------------------------
+
+* Fixed: ensure the lock is only acquired once
+
+
 Version 1.5.3 (2026-09-24)
 --------------------------
 
