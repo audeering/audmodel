@@ -173,3 +173,36 @@ def test_lock_warning_and_failure(tmpdir):
             with pytest.raises(lock_error, match=re.escape(lock_error_msg)):
                 with lock(path, warn=True, timeout=0.2):
                     pass
+
+
+@pytest.mark.parametrize("warn", [True, False])
+@pytest.mark.parametrize("num_paths", [1, 2])
+def test_lock_released_on_exit(tmpdir, monkeypatch, warn, num_paths):
+    """Test lock is released when leaving the context.
+
+    The lock has to be released by the context manager itself,
+    and not only when the lock objects are garbage collected.
+    To ensure this,
+    we keep the lock objects alive
+    after leaving the context.
+
+    """
+    locks = []
+
+    class FileLock(filelock.FileLock):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            locks.append(self)
+
+    monkeypatch.setattr("audmodel.core.lock.FileLock", FileLock)
+
+    paths = [audeer.mkdir(tmpdir, str(idx)) for idx in range(num_paths)]
+    with lock(paths, warn=warn):
+        assert all(lock.is_locked for lock in locks)
+    assert len(locks) == num_paths
+    for file_lock in locks:
+        assert not file_lock.is_locked
+        assert file_lock.lock_counter == 0
+        # Lock can be acquired by someone else
+        with filelock.FileLock(file_lock.lock_file, timeout=0):
+            pass

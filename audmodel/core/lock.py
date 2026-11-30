@@ -53,7 +53,12 @@ def lock(
                     )
             if not acquired:
                 lock.acquire(timeout=timeout)
-            stack.enter_context(lock)
+            # Register the release only,
+            # as the lock is already acquired.
+            # Entering the lock as context manager
+            # would acquire it a second time,
+            # and leave it held after the single release on exit
+            stack.callback(lock.release)
         yield
 
 
